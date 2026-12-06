@@ -1,3 +1,105 @@
+# Health Tracker: versión cliente/servidor (ACA Calidad de Software, CUN)
+
+> Proyecto derivado de [reory/Health-Tracker-App](https://github.com/reory/Health-Tracker-App)
+> (© Roy Peters, licencia MIT, ver `LICENSE`). La documentación original se conserva más abajo.
+
+## Estructura
+
+```
+backend/    API REST con FastAPI + PostgreSQL (SQLAlchemy 2)
+  main.py         arranque de la API y manejo de errores
+  config.py       configuración (lee backend/.env)
+  api/            rutas HTTP y esquemas JSON (Pydantic)
+  data/           tablas de PostgreSQL y repositorios
+  models/         modelos de dominio (dataclasses)
+  validators/     reglas de validación
+  services/       lógica de horarios y recordatorios
+  tests/          pruebas unitarias y de la API
+frontend/   App Flet (escritorio / web / móvil) que consume la API
+  main.py         arranque de la app
+  api_client/     cliente HTTP (mismos métodos que los antiguos repositorios)
+  screens/        pantallas
+  ui/             diseño: colores, íconos, componentes y navegación adaptable
+  assets/fonts/   fuentes Inter, Plus Jakarta Sans (OFL) y Bootstrap Icons (MIT)
+  services/       notificaciones y consulta periódica de recordatorios
+  models/         copia de los modelos de dominio
+  tests/          pruebas del cliente HTTP
+```
+
+## Puesta en marcha
+
+Requisitos: Python 3.12, [uv](https://docs.astral.sh/uv/) y PostgreSQL (probado con la versión 18, instalado como servicio de Windows; no se usa Docker).
+
+Todos los comandos son para **Git Bash** y se ejecutan desde la carpeta raíz del proyecto (`Health-Tracker-App-copia`).
+
+### Preparación (una sola vez)
+
+```bash
+# 1. Crear el usuario y las bases de datos (pide la contraseña del usuario postgres)
+cd backend
+"/c/Program Files/PostgreSQL/18/bin/psql.exe" -U postgres -f scripts/crear_bd.sql
+
+# 2. Configuración e instalación del backend
+cp .env.example .env
+python -m uv sync
+cd ..
+
+# 3. Instalación del frontend
+cd frontend
+python -m uv sync
+cd ..
+```
+
+Se crean el usuario `health_app` y las bases `health_tracker` (la de la app) y `health_tracker_test` (solo para pruebas). Las tablas se crean solas cuando arranca la API.
+
+### Uso diario
+
+La API siempre debe estar encendida primero. Cada parte va en **su propia terminal** y se detiene con `Ctrl+C`.
+
+La API se levanta en el puerto **8001**. El 8000 se deja libre porque lo suelen usar otros proyectos (otra API con uvicorn, por ejemplo) y, si está ocupado, la app termina hablando con la API equivocada. Los dos frontends reciben la dirección de la API en la variable `HEALTH_API_URL`.
+
+**Terminal 1: backend (API)**
+```bash
+cd backend
+python -m uv run uvicorn main:app --reload --port 8001
+```
+La API queda en http://127.0.0.1:8001 y su documentación en http://127.0.0.1:8001/docs. Está lista cuando aparece `Application startup complete`.
+
+**Terminal 2: frontend de escritorio**
+```bash
+cd frontend
+HEALTH_API_URL=http://127.0.0.1:8001 python -m uv run python main.py
+```
+
+**Terminal 3: frontend web**
+```bash
+cd frontend
+HEALTH_API_URL=http://127.0.0.1:8001 FLET_FORCE_WEB_SERVER=true FLET_SERVER_PORT=8550 python -m uv run python main.py
+```
+Abrir http://localhost:8550 en el navegador. La terminal se queda sin mostrar nada: eso es normal, el servidor web está corriendo.
+
+Escritorio y web pueden estar abiertos al mismo tiempo: los dos usan la misma API y ven los mismos datos.
+
+### Si algo falla
+- **"No se pudo conectar con el servidor" con la API apagada:** encenderla (terminal 1) y presionar **Reintentar**.
+- **"No se pudo conectar con el servidor" con la API encendida:** el frontend está apuntando a otro puerto. Revisar que el comando lleve `HEALTH_API_URL` con el mismo puerto de la terminal 1. Sin esa variable el frontend busca la API en `http://127.0.0.1:8000`. Para confirmar qué API responde, abrir http://127.0.0.1:8001/docs: deben aparecer las rutas `/medications` y `/appointments`.
+- **"error while attempting to bind on address" o "solo se permite un uso de cada dirección":** ese puerto ya está ocupado, normalmente por otra copia de la API o de la web que quedó abierta. Cerrarla con `Ctrl+C` en su terminal, o usar otro puerto (`--port 8002` en la API y el mismo número en `HEALTH_API_URL`, o `FLET_SERVER_PORT=8551` en la web).
+
+## Pruebas
+
+```bash
+(cd backend  && python -m uv run pytest)   # las pruebas de la API usan health_tracker_test
+(cd frontend && python -m uv run pytest)
+```
+
+---
+
+# Documentación original (traducida)
+
+> Esta sección es la documentación del proyecto original de Roy Peters, traducida al español.
+> Describe la versión original: una sola aplicación de escritorio con base de datos SQLite local.
+> Para la versión actual (backend + frontend), ver las secciones anteriores.
+
 # 🏥 Health Tracker App
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
@@ -6,158 +108,160 @@
 ![Last Commit](https://img.shields.io/github/last-commit/reory/Health-Tracker-App?cacheSeconds=60)
 ![Repo Size](https://img.shields.io/github/repo-size/reory/Health-Tracker-App?cacheSeconds=60)
 
-A modern, modular health‑tracking application built with Python and Flet.  
-It’s designed to manage medications, reminders, schedules, appointments, and user health data.  
-The architecture follows a clean separation of concerns with repositories, validators, services, and a background scheduler.
+Una aplicación moderna y modular para el seguimiento de la salud, construida con Python y Flet.
+Está diseñada para gestionar medicamentos, recordatorios, horarios, citas y datos de salud del usuario.
+La arquitectura sigue una separación clara de responsabilidades con repositorios, validadores, servicios y un planificador en segundo plano.
 
 ---
 
-## 📑 Table of Contents
+## 📑 Contenido
 
-- [Why Was This Built](#-why-was-this-built)
-- [Features](#-features)
-- [Screenshots](#-screenshots)
-- [Architecture Overview](#-ui-layer-flet-views)
-- [Project Structure](#-project-structure)
-- [Installation](#-installation)
-- [Run The App](#-run-the-app)
-- [Testing](#run-the-the-test-suite)
-- [Roadmap Features](#️-roadmap-features)
-- [Contributions](#-contributions)
-- [Author](#-author--roy-peters)
-
----
-
-## 🧠 Why Was This Built?
-
-### 🕵🏼 The Problem
-
-Managing medications, appointments, and daily health
-routines can become difficult when information is spread
-across calendars, notebooks, spreadsheets, and reminder apps.
-
-Missed doses and forgotten appointments can have
-serious consequences.
-
-### ✅ The Solution
-
-Health Tracker provides a single desktop application
-for managing medications, schedules, appointments,
-reminders, and health records.
-
-The application combines automated reminders,
-data validation, and analytics to help users stay
-organized and informed.
+- [¿Por qué se creó?](#-por-qué-se-creó)
+- [Funcionalidades](#-funcionalidades)
+- [Capturas de pantalla](#-capturas-de-pantalla)
+- [Arquitectura general](#️-arquitectura-general)
+- [Estructura del proyecto](#-estructura-del-proyecto)
+- [Instalación](#-instalación)
+- [Ejecutar la app](#-ejecutar-la-app)
+- [Pruebas](#-ejecutar-las-pruebas)
+- [Funcionalidades futuras](#️-funcionalidades-futuras)
+- [Contribuciones](#-contribuciones)
+- [Autor](#-autor--roy-peters)
 
 ---
 
-## ⭐ Features
+## 🧠 ¿Por qué se creó?
 
-### 💊 Medication Management
-- Add, edit, and view medications  
-- Dosage tracking  
-- Notes and status indicators  
+### 🕵🏼 El problema
 
-### ⏰ Scheduling and Reminders
-- Daily and weekly schedules  
-- Custom reminder offsets  
-- Automated reminder event generation  
-- Background scheduler thread  
-- UI notifications via Flet’s SnackBars  
+Gestionar medicamentos, citas y rutinas diarias de salud
+puede volverse difícil cuando la información está dispersa
+entre calendarios, cuadernos, hojas de cálculo y apps de recordatorios.
 
-### 📅 Appointments
-- Create and manage appointments  
-- Notes, location, date, and time  
+Olvidar dosis o citas puede tener
+consecuencias graves.
 
-### 📈 Intake Logs
-- Track when medication was taken  
-- Validation to ensure data integrity  
+### ✅ La solución
 
-### 👤 User Profile
-- Basic user information  
-- Editable profile screen  
+Health Tracker ofrece una sola aplicación de escritorio
+para gestionar medicamentos, horarios, citas,
+recordatorios y registros de salud.
 
-### ⚙️ Settings
-- Toggle notifications  
-- App preferences  
+La aplicación combina recordatorios automáticos,
+validación de datos y análisis para ayudar a los usuarios
+a mantenerse organizados e informados.
 
 ---
 
-## 📸 Screenshots
+## ⭐ Funcionalidades
+
+### 💊 Gestión de medicamentos
+- Agregar, editar y ver medicamentos
+- Seguimiento de la dosis
+- Notas e indicadores de estado
+
+### ⏰ Horarios y recordatorios
+- Horarios diarios y semanales
+- Anticipación personalizada de los recordatorios
+- Generación automática de eventos de recordatorio
+- Planificador en un hilo en segundo plano
+- Notificaciones en la interfaz con los SnackBars de Flet
+
+### 📅 Citas
+- Crear y gestionar citas
+- Notas, lugar, fecha y hora
+
+### 📈 Registro de tomas
+- Registrar cuándo se tomó el medicamento
+- Validación para asegurar la integridad de los datos
+
+### 👤 Perfil de usuario
+- Información básica del usuario
+- Pantalla de perfil editable
+
+### ⚙️ Configuración
+- Activar o desactivar notificaciones
+- Preferencias de la app
+
+---
+
+## 📸 Capturas de pantalla
+
+> Las capturas son de la versión original, con la interfaz en inglés.
 
 <details>
 	<summary></summary>
 
-## Dashboard
-![Dashboard](screenshots/dashboard.png)
+## Inicio
+![Inicio](screenshots/dashboard.png)
 
-## Appointments
-![Appointments](screenshots/appointments_screen.png)
+## Citas
+![Citas](screenshots/appointments_screen.png)
 
-## Add Appointment
-![Add Appointment](screenshots/add_appointment_screen.png)
+## Agregar cita
+![Agregar cita](screenshots/add_appointment_screen.png)
 
-## Edit Appointment
-![Edit Appointment](screenshots/edit_appointment_screen.png)
+## Editar cita
+![Editar cita](screenshots/edit_appointment_screen.png)
 
-## Medications
-![Medications](screenshots/edit_medication_screen.png)
+## Medicamentos
+![Medicamentos](screenshots/edit_medication_screen.png)
 
-## Schedules
-![Schedules](screenshots/edit_schedulescreen.png)
+## Horarios
+![Horarios](screenshots/edit_schedulescreen.png)
 
-## Settings
-![Settings](screenshots/settings_screen.png)
+## Configuración
+![Configuración](screenshots/settings_screen.png)
 
-## Dark Mode
-![Dark Mode](screenshots/settingsdarkmode.png)
+## Modo oscuro
+![Modo oscuro](screenshots/settingsdarkmode.png)
 
-## User Profile
-![User Profile](screenshots/userprofilescreenupdated.png)
+## Perfil de usuario
+![Perfil de usuario](screenshots/userprofilescreenupdated.png)
 
-## Analytics Dashboard
-![Analytics Dashboard](screenshots/analyticsdashboard.png)
+## Panel de análisis
+![Panel de análisis](screenshots/analyticsdashboard.png)
 
 </details>
 
 ---
 
-## 🏗️ Architecture Overview
+## 🏗️ Arquitectura general
 
 <details>
-	<summary>click here</summary>
+	<summary>haz clic aquí</summary>
 
-The project is structured into clear, maintainable layers.
+El proyecto está organizado en capas claras y fáciles de mantener.
 
-## 🎨 UI Layer (Flet Views)
-- Screens for medications, appointments, schedules, dashboard, settings, and more  
+## 🎨 Capa de interfaz (vistas de Flet)
+- Pantallas de medicamentos, citas, horarios, inicio, configuración y más
 
 ## 📦 TypedPage
-- A custom subclass of `ft.Page` that acts as a dependency container  
+- Una subclase personalizada de `ft.Page` que funciona como contenedor de dependencias
 
-## 🗄 Repositories
-- Handle all database interactions  
+## 🗄 Repositorios
+- Se encargan de todas las interacciones con la base de datos
 
-## 🛡 Validators
-- Ensure data integrity before saving  
+## 🛡 Validadores
+- Aseguran la integridad de los datos antes de guardarlos
 
-## 🔧 Services
-- Business logic for schedules, reminders, notifications, and intake logs  
+## 🔧 Servicios
+- Lógica de negocio de horarios, recordatorios, notificaciones y registro de tomas
 
 ## 🧮 ScheduleEngine
-- Expands schedules into actual datetime events  
+- Convierte los horarios en eventos con fecha y hora reales
 
 ## 🕒 SchedulerService
-- Background thread that checks for due reminders every minute
+- Hilo en segundo plano que revisa cada minuto si hay recordatorios pendientes
 
 </details>
 
 ---
 
-## 📂 Project Structure
+## 📂 Estructura del proyecto
 
 <details>
-	<summary>click here</summary>
+	<summary>haz clic aquí</summary>
 
 ```plaintext
 health_app/
@@ -176,28 +280,28 @@ health_app/
 
 ---
 
-## 🚀 Installation
+## 🚀 Instalación
 
-### Clone the repository
+### Clonar el repositorio
 
 ```bash
 git clone https://github.com/reory/Health-Tracker-App.git
 cd Health_Tracker_App
 ```
 
-### Install UV
+### Instalar UV
 
 ```bash
 pip install uv
 ```
 
-### Create the environment and install dependencies
+### Crear el entorno e instalar las dependencias
 
 ```bash
 uv sync
 ```
 
-### Activate the virtual environment
+### Activar el entorno virtual
 
 ```bash
 # windows
@@ -209,7 +313,7 @@ source .venv/bin/activate
 
 ---
 
-## 🧑🏽‍💻 Run the App
+## 🧑🏽‍💻 Ejecutar la app
 
 ```bash
 uv run python main.py
@@ -217,7 +321,7 @@ uv run python main.py
 
 ---
 
-## 🧪 Run the the Test Suite
+## 🧪 Ejecutar las pruebas
 
 ```bash
 uv run pytest
@@ -225,25 +329,24 @@ uv run pytest
 
 ---
 
-## 🛣️ Roadmap Features
+## 🛣️ Funcionalidades futuras
 
-- [ ] Realistic Demo Data Generation (Faker)
-- [ ] Add theme customisation (colour palettes)
-- [ ] Add charts for intake history
-- [ ] Add Analytics Integration: Utilizing Matplotlib and Numpy
-- [ ] Add data export/import (JSON or CSV) 
-- [ ] Add medication refill reminders  
-- [ ] Add multi‑user profiles
-- [ ] Add cloud sync or optional online backup
-
----
-
-## 🤝 Contributions
-
-Contributions are welcome as always.
+- [ ] Generación de datos de demostración realistas (Faker)
+- [ ] Personalización del tema (paletas de colores)
+- [ ] Gráficas del historial de tomas
+- [ ] Integración de análisis con Matplotlib y NumPy
+- [ ] Exportar e importar datos (JSON o CSV)
+- [ ] Recordatorios para reabastecer medicamentos
+- [ ] Perfiles para varios usuarios
+- [ ] Sincronización en la nube o copia de seguridad en línea opcional
 
 ---
 
-## 👤 Author — Roy Peters
-Enjoy architecting clean, maintainable Python applications with clarity and purpose for everyone. [Click here for contact details 😁](https://www.linkedin.com/in/roy-p-74980b382/)
+## 🤝 Contribuciones
 
+Las contribuciones siempre son bienvenidas.
+
+---
+
+## 👤 Autor: Roy Peters
+Disfruta diseñar aplicaciones en Python limpias y fáciles de mantener, con claridad y propósito para todos. [Haz clic aquí para ver sus datos de contacto 😁](https://www.linkedin.com/in/roy-p-74980b382/)

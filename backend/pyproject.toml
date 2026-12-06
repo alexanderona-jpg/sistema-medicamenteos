@@ -1,0 +1,30 @@
+[project]
+name = "health-tracker-backend"
+version = "0.1.0"
+description = "API REST (FastAPI + PostgreSQL) de Health Tracker."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.1",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.0",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+minversion = "6.0"
+addopts = """
+-ra
+--cov=.
+--cov-report=term-missing
+"""
+testpaths = ["tests"]
+pythonpath = ["."]
