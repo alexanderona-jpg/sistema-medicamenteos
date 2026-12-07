@@ -10,8 +10,6 @@ class UsernameTakenError(Exception):
 
 
 class UserRepository:
-    """Acceso a la tabla de cuentas (users)."""
-
     def __init__(self, session: Session):
         self.session = session
 
@@ -22,8 +20,6 @@ class UserRepository:
         return self.session.scalars(select(UserRow).where(UserRow.username == username)).first()
 
     def add(self, user: UserRow) -> UserRow:
-        """Guarda una cuenta nueva. El nombre de usuario es único."""
-
         try:
             self.session.add(user)
             self.session.commit()
@@ -33,6 +29,4 @@ class UserRepository:
         return user
 
     def save(self) -> None:
-        """Confirma los cambios hechos sobre una cuenta ya cargada."""
-
         self.session.commit()

@@ -16,15 +16,15 @@ MAX_QUESTION_LENGTH = 200
 
 
 class AuthError(Exception):
-    """Credenciales o respuesta de seguridad incorrectas (HTTP 401)."""
+    """Usuario, contraseña o respuesta mal (401)."""
 
 
 class AuthValidationError(Exception):
-    """Los datos enviados no cumplen las reglas (HTTP 422)."""
+    """Los datos no cumplen las reglas (422)."""
 
 
 class AccountLockedError(Exception):
-    """La cuenta está bloqueada por demasiados intentos fallidos (HTTP 423)."""
+    """Cuenta bloqueada por muchos intentos fallidos (423)."""
 
 
 def normalize_username(username: str) -> str:
@@ -32,7 +32,7 @@ def normalize_username(username: str) -> str:
 
 
 def normalize_answer(answer: str) -> str:
-    """Ignora mayúsculas y espacios de más: "  Mi  Perro " equivale a "mi perro"."""
+    """Sin mayúsculas ni espacios de más."""
 
     return " ".join(answer.lower().split())
 
@@ -41,10 +41,7 @@ class AuthService:
     def __init__(self, users: UserRepository):
         self.users = users
 
-    # --- Casos de uso ---
     def register(self, username: str, password: str, question: str, answer: str) -> UserRow:
-        """Crea una cuenta nueva y la devuelve."""
-
         username = normalize_username(username)
         question = question.strip()
         answer = normalize_answer(answer)
@@ -75,11 +72,8 @@ class AuthService:
         )
 
     def login(self, username: str, password: str) -> UserRow:
-        """Devuelve la cuenta si el usuario y la contraseña son correctos."""
-
         user = self.users.get_by_username(normalize_username(username))
-        # Mismo mensaje si el usuario no existe o si la contraseña está mal,
-        # para no revelar qué nombres de usuario están registrados.
+        # Mismo mensaje exista o no el usuario, para no dar pistas.
         if user is None:
             raise AuthError("Usuario o contraseña incorrectos.")
 
@@ -92,14 +86,10 @@ class AuthService:
         return user
 
     def get_security_question(self, username: str) -> str | None:
-        """Pregunta de seguridad de la cuenta, o None si el usuario no existe."""
-
         user = self.users.get_by_username(normalize_username(username))
         return user.security_question if user else None
 
     def reset_password(self, username: str, answer: str, new_password: str) -> None:
-        """Cambia la contraseña si la respuesta de seguridad es correcta."""
-
         self._validate_password(new_password)
 
         user = self.users.get_by_username(normalize_username(username))
@@ -114,7 +104,6 @@ class AuthService:
         user.password_hash = hash_secret(new_password)
         self._clear_failures(user)
 
-    # --- Reglas internas ---
     @staticmethod
     def _validate_password(password: str) -> None:
         if len(password) < MIN_PASSWORD_LENGTH:
@@ -130,8 +119,6 @@ class AuthService:
             )
 
     def _register_failure(self, user: UserRow) -> None:
-        """Cuenta el intento fallido y bloquea la cuenta al llegar al máximo."""
-
         user.failed_attempts += 1
         if user.failed_attempts >= settings.max_failed_attempts:
             user.locked_until = datetime.now(UTC) + timedelta(minutes=settings.lock_minutes)

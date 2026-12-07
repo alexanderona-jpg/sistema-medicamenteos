@@ -10,7 +10,7 @@ from models.user_profile import UserProfile
 
 
 class UserProfileRepository:
-    """Handle loading and saving the profile of one user (one record per account)."""
+    """Handle loading and saving the user's profile."""
 
     def __init__(self, session: Session, user_id: str):
         self.session = session
@@ -41,7 +41,7 @@ class UserProfileRepository:
         )
 
     def save_profile(self, profile: UserProfile) -> UserProfile:
-        """Insert or update the profile row of the current user."""
+        """Insert or update the user's profile."""
 
         row = self._get_row()
         now = datetime.now(UTC)

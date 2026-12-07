@@ -11,7 +11,6 @@ from services.security import create_token, hash_secret, read_token, verify_secr
 from tests.conftest import ANSWER, PASSWORD, QUESTION, auth_header, register
 
 
-# --- Funciones de seguridad (no necesitan base de datos) ---
 def test_hash_is_not_the_password_and_verifies():
     hashed = hash_secret(PASSWORD)
 
@@ -22,7 +21,6 @@ def test_hash_is_not_the_password_and_verifies():
 
 
 def test_same_password_gives_different_hashes():
-    # Cada hash lleva su propia sal aleatoria.
     assert hash_secret(PASSWORD) != hash_secret(PASSWORD)
 
 
@@ -47,11 +45,10 @@ def test_answer_ignores_case_and_extra_spaces():
     assert normalize_answer("  Mi   PERRO ") == "mi perro"
 
 
-# --- Registro ---
 def test_register_returns_token_and_stores_only_hashes(anon_client, engine):
     data = register(anon_client, username="  Ana.Maria ")
 
-    assert data["username"] == "ana.maria"  # se guarda en minúsculas y sin espacios
+    assert data["username"] == "ana.maria"
     assert data["token_type"] == "bearer"
 
     with Session(engine) as session:
@@ -101,7 +98,6 @@ def test_register_validation_errors_return_422(anon_client, overrides):
     assert isinstance(response.json()["detail"], str)
 
 
-# --- Ingreso ---
 def test_login_ok_and_me(anon_client):
     register(anon_client)
 
@@ -132,7 +128,7 @@ def test_account_locks_after_too_many_failures(anon_client, monkeypatch):
     for _ in range(3):
         assert anon_client.post("/auth/login", json=bad).status_code == 401
 
-    # Bloqueada: ni siquiera la contraseña correcta entra.
+    # Bloqueada: ni con la clave buena entra.
     good = {"username": "ana", "password": PASSWORD}
     assert anon_client.post("/auth/login", json=good).status_code == 423
 
@@ -152,7 +148,6 @@ def test_successful_login_resets_the_failure_count(anon_client, monkeypatch):
     assert anon_client.post("/auth/login", json=good).status_code == 200
 
 
-# --- Recuperación de contraseña ---
 def test_security_question_endpoint(anon_client):
     register(anon_client)
 
@@ -166,7 +161,6 @@ def test_reset_password_with_correct_answer(anon_client):
 
     response = anon_client.post(
         "/auth/reset-password",
-        # La respuesta no distingue mayúsculas ni espacios de más.
         json={"username": "ana", "security_answer": "  FIRULAIS ", "new_password": "nueva-clave-2"},
     )
     assert response.status_code == 204
@@ -211,7 +205,6 @@ def test_wrong_answers_also_lock_the_account(anon_client, monkeypatch):
     assert anon_client.post("/auth/reset-password", json=good).status_code == 423
 
 
-# --- Rutas protegidas y datos por usuario ---
 @pytest.mark.parametrize(
     "path",
     ["/medications", "/schedules", "/appointments", "/reminders", "/reminders/due",
@@ -245,12 +238,12 @@ def test_each_user_only_sees_their_own_data(anon_client):
     ).json()
     anon_client.put("/profile", json={"name": "Ana"}, headers=ana)
 
-    # Luis no ve nada de Ana en los listados...
+    # Luis no ve nada de Ana...
     for path in ("/medications", "/schedules", "/appointments", "/reminders", "/intake-logs"):
         assert anon_client.get(path, headers=luis).json() == [], path
     assert anon_client.get("/profile", headers=luis).status_code == 404
 
-    # ...ni puede leer, cambiar o borrar por id.
+    # ...ni lo puede leer, cambiar o borrar.
     assert anon_client.get(f"/medications/{med['id']}", headers=luis).status_code == 404
     assert anon_client.get(f"/schedules/{schedule['id']}", headers=luis).status_code == 404
     assert anon_client.get(f"/appointments/{appointment['id']}", headers=luis).status_code == 404
@@ -263,7 +256,7 @@ def test_each_user_only_sees_their_own_data(anon_client):
     anon_client.delete(f"/schedules/{schedule['id']}", headers=luis)
     anon_client.delete(f"/appointments/{appointment['id']}", headers=luis)
 
-    # Tampoco puede colgar datos suyos de un medicamento ajeno.
+    # Ni colgarle cosas a un medicamento ajeno.
     for path, body in (
         ("/schedules", {"medication_id": med["id"], "times": ["09:00"], "start_date": "2026-12-01"}),
         ("/reminders", {"medication_id": med["id"], "scheduled_id": schedule["id"]}),
@@ -271,12 +264,11 @@ def test_each_user_only_sees_their_own_data(anon_client):
     ):
         assert anon_client.post(path, json=body, headers=luis).status_code == 404, path
 
-    # Los datos de Ana siguen intactos.
+    # Lo de Ana sigue igual.
     assert anon_client.get(f"/medications/{med['id']}", headers=ana).json()["name"] == "Ibuprofeno"
     assert len(anon_client.get("/schedules", headers=ana).json()) == 1
     assert len(anon_client.get("/appointments", headers=ana).json()) == 1
 
-    # Y cada uno tiene su propio perfil.
     anon_client.put("/profile", json={"name": "Luis"}, headers=luis)
     assert anon_client.get("/profile", headers=ana).json()["name"] == "Ana"
     assert anon_client.get("/profile", headers=luis).json()["name"] == "Luis"

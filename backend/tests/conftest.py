@@ -20,8 +20,6 @@ ANSWER = "Firulais"
 
 
 def register(client: TestClient, username: str = "ana", **overrides) -> dict:
-    """Registra una cuenta y devuelve la respuesta (incluye el token)."""
-
     body = {
         "username": username,
         "password": PASSWORD,
@@ -52,7 +50,7 @@ def engine():
 
 @pytest.fixture
 def anon_client(engine):
-    """Cliente SIN sesión iniciada, sobre una base limpia."""
+    """Cliente sin sesión, con la base limpia."""
 
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
@@ -73,7 +71,7 @@ def anon_client(engine):
 
 @pytest.fixture
 def client(anon_client):
-    """Cliente con la sesión iniciada como el usuario "ana"."""
+    """Cliente con la sesión de "ana"."""
 
     anon_client.headers.update(auth_header(register(anon_client)["access_token"]))
     return anon_client

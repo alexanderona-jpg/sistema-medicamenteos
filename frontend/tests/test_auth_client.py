@@ -97,7 +97,7 @@ def test_expired_session_clears_token_and_notifies_once():
 
     with pytest.raises(UnauthorizedError):
         client.medications.get_all()
-    # Ya sin sesión, otro 401 no vuelve a avisar.
+    # Sin sesión, otro 401 ya no avisa.
     with pytest.raises(UnauthorizedError):
         client.medications.get_all()
 

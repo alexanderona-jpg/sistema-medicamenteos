@@ -31,12 +31,11 @@ class MedicationRepositoryProtocol(Protocol):
 
 
 class MedicationRepository(MedicationRepositoryProtocol):
-    """PostgreSQL-backed repository for the medications of one user."""
+    """PostgreSQL-backed repository for Medication objects."""
 
     def __init__(self, session: Session, schedule_repo: ScheduleRepository, user_id: str):
         self.session = session
         self.schedule_repo = schedule_repo
-        # Every query is limited to this user: nobody sees someone else's data.
         self.user_id = user_id
 
     def add(self, medication: Medication) -> Medication:
@@ -131,8 +130,6 @@ class MedicationRepository(MedicationRepositoryProtocol):
 
     # Internal helper methods.
     def _get_row(self, medication_id: str) -> MedicationRow:
-        """Return the row only if it belongs to the current user."""
-
         row = self.session.scalars(
             select(MedicationRow).where(
                 MedicationRow.id == medication_id, MedicationRow.user_id == self.user_id

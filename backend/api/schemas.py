@@ -15,8 +15,7 @@ class OutModel(BaseModel):
 
 
 # --- Autenticación ---
-# Las reglas (longitudes, caracteres) las valida AuthService para responder
-# con mensajes en español que la app puede mostrar tal cual.
+# Las reglas las revisa AuthService, para dar los mensajes en español.
 class RegisterIn(BaseModel):
     username: str
     password: str

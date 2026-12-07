@@ -30,7 +30,7 @@ class TypedPage(ft.Page):
     show_settings: Callable | None = None
     show_analytics: Callable | None = None
 
-    # Cierra la sesión y vuelve a la pantalla de ingreso.
+    # Cerrar sesión
     logout: Callable | None = None
 
     # Repositories

@@ -32,10 +32,7 @@ class ScheduleRepositoryProtocol(Protocol):
 
 
 class ScheduleRepository(ScheduleRepositoryProtocol):
-    """PostgreSQL-backed repository for the schedules of one user.
-
-    A schedule belongs to a medication, so its owner is the medication's owner.
-    """
+    """PostgreSQL-backed repository for Schedule objects."""
 
     def __init__(self, session: Session, user_id: str):
         self.session = session
@@ -130,8 +127,6 @@ class ScheduleRepository(ScheduleRepositoryProtocol):
 
     # Internal helpers.
     def _owned(self):
-        """Base query: only schedules of the current user's medications."""
-
         return select(ScheduleRow).where(
             ScheduleRow.medication_id.in_(owned_medication_ids(self.user_id))
         )

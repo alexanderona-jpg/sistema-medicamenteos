@@ -36,12 +36,10 @@ class ApiValidationError(ApiError):
 
 
 class UnauthorizedError(ApiError):
-    """Credenciales incorrectas, o la sesión no existe o ya venció (HTTP 401)."""
+    """Credenciales malas o sesión vencida (HTTP 401)."""
 
 
 def _detail(response: httpx.Response, default: str) -> str:
-    """Mensaje de error que envía la API en el campo "detail"."""
-
     try:
         return str(response.json().get("detail", default))
     except (ValueError, AttributeError):
@@ -53,10 +51,9 @@ class _Http:
 
     def __init__(self, base_url: str, timeout: float = 10.0):
         self.client = httpx.Client(base_url=base_url, timeout=timeout)
-        # Token de la sesión. Vive solo en memoria: al cerrar la app hay que
-        # volver a ingresar.
+        # Solo en memoria: al cerrar la app toca volver a entrar.
         self.token: str | None = None
-        # Se llama cuando la API rechaza un token que antes servía (sesión vencida).
+        # Avisa cuando la sesión venció.
         self.on_session_expired: Callable[[], None] | None = None
 
     def request(self, method: str, path: str, **kwargs) -> Any:
@@ -87,8 +84,6 @@ class _Http:
 
 
 class AuthApi:
-    """Registro, ingreso y recuperación de contraseña."""
-
     def __init__(self, http: _Http):
         self.http = http
         self.username: str | None = None
@@ -102,7 +97,6 @@ class AuthApi:
         self.username = data["username"]
 
     def register(self, username: str, password: str, question: str, answer: str) -> None:
-        """Crea la cuenta y deja la sesión iniciada."""
         data = self.http.request(
             "POST",
             "/auth/register",

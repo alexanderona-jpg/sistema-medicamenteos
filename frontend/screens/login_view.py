@@ -1,9 +1,4 @@
-"""Pantalla de acceso: ingresar, crear cuenta y recuperar la contraseña.
-
-Las tres cosas ocurren en la misma pantalla. La recuperación no usa correo:
-la persona responde la pregunta de seguridad que eligió al registrarse y
-define ahí mismo su nueva contraseña.
-"""
+"""Pantalla de acceso: ingresar, crear cuenta y recuperar la contraseña (sin correo)."""
 
 from collections.abc import Callable
 
@@ -46,8 +41,6 @@ def _question_dropdown() -> ft.Dropdown:
 
 
 def login_view(page: ft.Page, on_success: Callable[[], None], username: str = "") -> ft.View:
-    """``on_success`` se llama cuando la sesión queda iniciada."""
-
     c = colors()
     auth = page.db.auth
     error_text = ui.text("", size=14, color=c.danger, visible=False)
@@ -59,16 +52,12 @@ def login_view(page: ft.Page, on_success: Callable[[], None], username: str = ""
         page.update()
 
     def run(action: Callable[[], None]):
-        """Ejecuta una llamada a la API y muestra el error si falla."""
-
         try:
             action()
         except ApiError as e:
             show_error(str(e))
 
     def switch(build: Callable[[], list[ft.Control]]):
-        """Cambia el formulario visible (ingresar / crear cuenta / recuperar)."""
-
         error_text.visible = False
         form.controls = build()
         page.update()
@@ -77,11 +66,8 @@ def login_view(page: ft.Page, on_success: Callable[[], None], username: str = ""
         return ui.button(label, lambda e: switch(build), kind="ghost")
 
     def main_button(label: str, on_click: Callable, icon_name: str) -> ft.Control:
-        """Botón principal a todo el ancho del formulario."""
-
         return ft.Row([ui.button(label, on_click, icon_name=icon_name, expand=True)])
 
-    # --- Ingresar ---
     def login_form(prefill: str = "") -> list[ft.Control]:
         def submit(e=None):
             if not user.value.strip() or not password.value:
@@ -108,7 +94,6 @@ def login_view(page: ft.Page, on_success: Callable[[], None], username: str = ""
             ),
         ]
 
-    # --- Crear cuenta ---
     def register_form() -> list[ft.Control]:
         def submit(e=None):
             if not user.value.strip():
@@ -147,9 +132,8 @@ def login_view(page: ft.Page, on_success: Callable[[], None], username: str = ""
             ft.Row([link("Ya tengo cuenta", login_form)]),
         ]
 
-    # --- Recuperar contraseña ---
     def recover_form() -> list[ft.Control]:
-        """Paso 1: pedir el usuario para buscar su pregunta."""
+        """Paso 1: pedir el usuario."""
 
         def submit(e=None):
             if not user.value.strip():
@@ -171,7 +155,7 @@ def login_view(page: ft.Page, on_success: Callable[[], None], username: str = ""
         ]
 
     def answer_form(username: str, question: str) -> list[ft.Control]:
-        """Paso 2: responder la pregunta y definir la nueva contraseña."""
+        """Paso 2: responder y poner la clave nueva."""
 
         def submit(e=None):
             if not answer.value.strip():

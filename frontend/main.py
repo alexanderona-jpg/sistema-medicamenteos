@@ -51,15 +51,11 @@ def main(page: TypedPage):
     page.db = ApiClient()
 
     def show_login():
-        """Pantalla de acceso; al ingresar arranca el resto de la app."""
-
         page.views.clear()
         page.views.append(login_view(page, on_success=lambda: start_app(page)))
         page.update()
 
     def logout(message: str | None = None):
-        """Cierra la sesión, detiene los avisos y vuelve a la pantalla de acceso."""
-
         if page.scheduler:
             page.scheduler.stop()
         page.on_resized = None
@@ -69,7 +65,6 @@ def main(page: TypedPage):
             ui.notify(page, message, kind="info")
 
     page.logout = logout
-    # Si la API rechaza el token (sesión vencida), se pide ingresar otra vez.
     page.db.http.on_session_expired = lambda: logout("Tu sesión venció. Ingresa de nuevo.")
 
     if not page.db.is_online():

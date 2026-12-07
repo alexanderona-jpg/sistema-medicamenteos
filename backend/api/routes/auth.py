@@ -1,8 +1,4 @@
-"""Rutas de autenticación: registro, ingreso y recuperación de contraseña.
-
-Son las únicas rutas públicas (además de /health); las demás exigen el token
-que entregan /auth/register y /auth/login.
-"""
+"""Registro, ingreso y recuperación de contraseña. Son las únicas rutas que no piden token."""
 
 from fastapi import APIRouter, status
 
@@ -29,7 +25,6 @@ def _token_for(user: UserRow) -> TokenOut:
 
 @router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
 def register(body: RegisterIn, service: AuthServiceDep):
-    """Crea la cuenta y deja la sesión iniciada."""
     user = service.register(
         body.username, body.password, body.security_question, body.security_answer
     )
@@ -43,7 +38,6 @@ def login(body: LoginIn, service: AuthServiceDep):
 
 @router.get("/security-question", response_model=SecurityQuestionOut)
 def security_question(username: str, service: AuthServiceDep):
-    """Pregunta que debe responder el usuario para recuperar su contraseña."""
     question = service.get_security_question(username)
     if question is None:
         raise NotFoundError("No hay una cuenta con ese usuario.")
@@ -57,5 +51,4 @@ def reset_password(body: ResetPasswordIn, service: AuthServiceDep):
 
 @router.get("/me", response_model=UserOut)
 def me(user_id: CurrentUserDep, session: SessionDep):
-    """Datos de la cuenta de la sesión actual."""
     return UserRepository(session).get_by_id(user_id)

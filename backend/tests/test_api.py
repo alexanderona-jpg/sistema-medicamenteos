@@ -1,7 +1,4 @@
-"""Pruebas de integración de la API contra una base PostgreSQL de pruebas.
-
-El fixture ``client`` (tests/conftest.py) ya trae la sesión iniciada.
-"""
+"""Pruebas de integración de la API contra una base PostgreSQL de pruebas."""
 
 
 def create_medication(client, **overrides):

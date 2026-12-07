@@ -44,8 +44,6 @@ class FakePage:
 
 
 def walk(control):
-    """Recorre un control y todo lo que contiene."""
-
     yield control
     children = list(getattr(control, "controls", None) or [])
     content = getattr(control, "content", None)
@@ -56,8 +54,6 @@ def walk(control):
 
 
 class Screen:
-    """Ayudas para usar la pantalla como lo haría una persona."""
-
     def __init__(self):
         self.page = FakePage()
         self.entered = []
@@ -87,8 +83,6 @@ class Screen:
 
     @property
     def error(self) -> str | None:
-        """Mensaje de error visible (el texto en color de peligro), si hay."""
-
         shown = [
             t.value
             for t in self._all(ft.Text)
@@ -172,7 +166,7 @@ def test_recover_password_flow_returns_to_login():
     screen.fill(Usuario="Ana")
     screen.click("Continuar")
 
-    # Paso 2: se muestra la pregunta y se define la nueva contraseña.
+    # Paso 2: sale la pregunta y se pone la clave nueva.
     assert "¿En qué ciudad naciste?" in [t.value for t in screen._all(ft.Text)]
     screen.field("Tu respuesta").value = "Bogotá"
     screen.field("Nueva contraseña").value = "nueva-clave-2"
@@ -181,6 +175,6 @@ def test_recover_password_flow_returns_to_login():
 
     assert screen.auth.calls == [("question", "Ana"), ("reset", "Ana", "Bogotá", "nueva-clave-2")]
     assert screen.title == "Ingresar"
-    assert screen.field("Usuario").value == "ana"  # queda escrito para ingresar
-    assert screen.entered == []  # recuperar no inicia sesión: hay que ingresar
-    assert len(screen.page.opened) == 1  # mensaje de confirmación
+    assert screen.field("Usuario").value == "ana"
+    assert screen.entered == []  # recuperar no inicia sesión
+    assert len(screen.page.opened) == 1

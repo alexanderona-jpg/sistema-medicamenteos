@@ -25,7 +25,7 @@ class AppointmentRepositoryProtocol(Protocol):
 
 
 class AppointmentRepository(AppointmentRepositoryProtocol):
-    """PostgreSQL-backed repository for the appointments of one user."""
+    """PostgreSQL-backed repository for Appointment objects."""
 
     def __init__(self, session: Session, user_id: str):
         self.session = session
@@ -93,8 +93,6 @@ class AppointmentRepository(AppointmentRepositoryProtocol):
         self.session.commit()
 
     def _get_row(self, appointment_id: str) -> AppointmentRow | None:
-        """Return the row only if it belongs to the current user."""
-
         return self.session.scalars(
             select(AppointmentRow).where(
                 AppointmentRow.id == appointment_id, AppointmentRow.user_id == self.user_id

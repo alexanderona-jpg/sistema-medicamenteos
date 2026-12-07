@@ -31,10 +31,7 @@ class ReminderRepositoryProtocol(Protocol):
 
 
 class ReminderRepository(ReminderRepositoryProtocol):
-    """PostgreSQL-backed repository for the reminder settings of one user.
-
-    A reminder belongs to a medication, so its owner is the medication's owner.
-    """
+    """PostgreSQL-backed repository for Reminder settings."""
 
     def __init__(self, session: Session, user_id: str):
         self.session = session
@@ -122,8 +119,6 @@ class ReminderRepository(ReminderRepositoryProtocol):
         return [self._to_model(r) for r in rows]
 
     def _owned(self):
-        """Base query: only reminders of the current user's medications."""
-
         return select(ReminderRow).where(
             ReminderRow.medication_id.in_(owned_medication_ids(self.user_id))
         )

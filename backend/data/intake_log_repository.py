@@ -30,10 +30,7 @@ class IntakeLogRepositoryProtocol(Protocol):
 
 
 class IntakeLogRepository(IntakeLogRepositoryProtocol):
-    """PostgreSQL-backed repository for the intake logs of one user.
-
-    A log belongs to a medication, so its owner is the medication's owner.
-    """
+    """PostgreSQL-backed repository for Intake Log objects."""
 
     def __init__(self, session: Session, user_id: str) -> None:
         self.session = session
@@ -111,8 +108,6 @@ class IntakeLogRepository(IntakeLogRepositoryProtocol):
         return [self._to_model(r) for r in rows]
 
     def _owned(self):
-        """Base query: only logs of the current user's medications."""
-
         return select(IntakeLogRow).where(
             IntakeLogRow.medication_id.in_(owned_medication_ids(self.user_id))
         )

@@ -1,9 +1,4 @@
-"""Dependencias de FastAPI: crean los repositorios y servicios por petición.
-
-Todos los repositorios de datos reciben el usuario de la sesión, así que
-cualquier ruta que use uno exige haber iniciado sesión y solo trabaja con los
-datos de ese usuario.
-"""
+"""Dependencias de FastAPI: crean los repositorios y servicios por petición."""
 
 from typing import Annotated
 
@@ -26,12 +21,10 @@ from services.security import read_token
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
-# Lee el encabezado "Authorization: Bearer <token>". auto_error=False para
-# responder con nuestro propio mensaje en español.
+# auto_error=False para responder con nuestro propio mensaje.
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-# --- Autenticación ---
 def get_auth_service(session: SessionDep) -> AuthService:
     return AuthService(UserRepository(session))
 
@@ -40,7 +33,7 @@ def get_current_user_id(
     session: SessionDep,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
 ) -> str:
-    """Id del usuario que inició sesión; responde 401 si el token falta o no sirve."""
+    """Usuario de la sesión, o 401 si el token no sirve."""
 
     user_id = read_token(credentials.credentials) if credentials else None
     if user_id is None or UserRepository(session).get_by_id(user_id) is None:
@@ -56,7 +49,7 @@ AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 CurrentUserDep = Annotated[str, Depends(get_current_user_id)]
 
 
-# --- Repositorios (siempre limitados al usuario de la sesión) ---
+# Cada repo solo ve los datos del usuario de la sesión.
 def get_schedule_repo(session: SessionDep, user_id: CurrentUserDep) -> ScheduleRepository:
     return ScheduleRepository(session, user_id)
 
