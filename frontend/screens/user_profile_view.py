@@ -123,9 +123,17 @@ def user_profile_view(page: Any) -> ft.View:
     if layout_mode(page) == "mobile":
         sections += [ui.overline("Configuración de la app"), app_settings_card(page)]
 
-    sections.append(
-        ft.Row([ui.button("Restablecer perfil", reset_profile, kind="danger", icon_name="arrow-counterclockwise")])
-    )
+    sections += [
+        ui.overline("Cuenta"),
+        ui.muted(f"Sesión iniciada como {page.db.auth.username}", size=14),
+        ft.Row(
+            [
+                ui.button("Cerrar sesión", lambda e: page.logout(), kind="secondary", icon_name="box-arrow-right"),
+                ui.button("Restablecer perfil", reset_profile, kind="danger", icon_name="arrow-counterclockwise"),
+            ],
+            wrap=True,
+        ),
+    ]
 
     return app_view(
         page,

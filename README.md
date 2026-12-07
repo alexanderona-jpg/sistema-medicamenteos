@@ -13,7 +13,7 @@ backend/    API REST con FastAPI + PostgreSQL (SQLAlchemy 2)
   data/           tablas de PostgreSQL y repositorios
   models/         modelos de dominio (dataclasses)
   validators/     reglas de validación
-  services/       lógica de horarios y recordatorios
+  services/       lógica de horarios, recordatorios y autenticación
   tests/          pruebas unitarias y de la API
 frontend/   App Flet (escritorio / web / móvil) que consume la API
   main.py         arranque de la app
@@ -80,7 +80,31 @@ Abrir http://localhost:8550 en el navegador. La terminal se queda sin mostrar na
 
 Escritorio y web pueden estar abiertos al mismo tiempo: los dos usan la misma API y ven los mismos datos.
 
+### Cuentas de usuario
+
+Al abrir la app aparece la pantalla de acceso, con tres opciones en el mismo lugar:
+
+- **Ingresar** con usuario y contraseña.
+- **Crear cuenta**: se elige un usuario, una contraseña (mínimo 8 caracteres) y una pregunta de seguridad con su respuesta.
+- **¿Olvidaste tu contraseña?**: se responde la pregunta de seguridad y se define ahí mismo la nueva contraseña. No se envía ningún correo.
+
+Cada cuenta solo ve sus propios medicamentos, horarios, citas y perfil. La sesión se cierra desde **Perfil → Cerrar sesión**, y también al cerrar la app.
+
+Cómo se protege:
+
+- La contraseña y la respuesta de seguridad se guardan como **hash Argon2** (no se pueden leer ni revertir, ni siquiera desde la base de datos).
+- Tras 5 intentos fallidos de contraseña o de respuesta, la cuenta se bloquea 15 minutos.
+- Al ingresar, la API entrega un token firmado (JWT) que dura 12 horas; la app lo envía en cada petición. La clave de firma es `SECRET_KEY` en `backend/.env`.
+
+**Si ya tenías la base de datos creada antes de este cambio**, hay que actualizarla una vez (borra los datos de desarrollo anteriores, que no tenían dueño):
+
+```bash
+cd backend
+"/c/Program Files/PostgreSQL/18/bin/psql.exe" -U health_app -d health_tracker -f scripts/migrar_autenticacion.sql
+```
+
 ### Si algo falla
+- **Error 500 o pantalla en blanco justo después de ingresar, tras actualizar el código:** falta actualizar la base de datos (ver el final de "Cuentas de usuario").
 - **"No se pudo conectar con el servidor" con la API apagada:** encenderla (terminal 1) y presionar **Reintentar**.
 - **"No se pudo conectar con el servidor" con la API encendida:** el frontend está apuntando a otro puerto. Revisar que el comando lleve `HEALTH_API_URL` con el mismo puerto de la terminal 1. Sin esa variable el frontend busca la API en `http://127.0.0.1:8000`. Para confirmar qué API responde, abrir http://127.0.0.1:8001/docs: deben aparecer las rutas `/medications` y `/appointments`.
 - **"error while attempting to bind on address" o "solo se permite un uso de cada dirección":** ese puerto ya está ocupado, normalmente por otra copia de la API o de la web que quedó abierta. Cerrarla con `Ctrl+C` en su terminal, o usar otro puerto (`--port 8002` en la API y el mismo número en `HEALTH_API_URL`, o `FLET_SERVER_PORT=8551` en la web).

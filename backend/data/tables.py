@@ -26,10 +26,29 @@ class Base(DeclarativeBase):
     """Base común de todas las tablas."""
 
 
+class UserRow(Base):
+    """Cuenta de acceso. Nunca guarda la contraseña ni la respuesta en texto plano."""
+
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    username: Mapped[str] = mapped_column(String(30), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    security_question: Mapped[str] = mapped_column(String(200))
+    security_answer_hash: Mapped[str] = mapped_column(String(255))
+    # Control de intentos fallidos (ingreso y recuperación de contraseña).
+    failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class MedicationRow(Base):
     __tablename__ = "medications"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    # Dueño del medicamento. Sus horarios, recordatorios y tomas le pertenecen
+    # a través de él, por eso esas tablas no repiten la columna.
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(100))
     description: Mapped[str] = mapped_column(Text, default="")
     dosage: Mapped[str] = mapped_column(String(100), default="")
@@ -59,6 +78,7 @@ class AppointmentRow(Base):
     __tablename__ = "appointments"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(200))
     # Se guardan como texto para respetar lo que escribe el usuario en la app.
     date: Mapped[str] = mapped_column(String(20))
@@ -101,6 +121,8 @@ class UserProfileRow(Base):
     __tablename__ = "user_profile"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    # Un perfil por cuenta.
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
     name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     timezone: Mapped[str] = mapped_column(String(60), default="UTC")
     preferred_units: Mapped[dict] = mapped_column(JSONB, default=dict)

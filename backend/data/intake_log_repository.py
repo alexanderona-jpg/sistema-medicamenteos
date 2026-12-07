@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 # Import Data.
 from data.errors import DatabaseError, NotFoundError
+from data.ownership import owned_medication_ids, require_owned_medication
 from data.tables import IntakeLogRow
 
 # Import Models.
@@ -29,15 +30,20 @@ class IntakeLogRepositoryProtocol(Protocol):
 
 
 class IntakeLogRepository(IntakeLogRepositoryProtocol):
-    """PostgreSQL-backed repository for Intake Log objects."""
+    """PostgreSQL-backed repository for the intake logs of one user.
 
-    def __init__(self, session: Session) -> None:
+    A log belongs to a medication, so its owner is the medication's owner.
+    """
+
+    def __init__(self, session: Session, user_id: str) -> None:
         self.session = session
+        self.user_id = user_id
 
     def add(self, log: IntakeLog) -> IntakeLog:
         """Stores this Intake log in the database and gives back the saved version."""
 
         IntakeLogValidator.validate(log)
+        require_owned_medication(self.session, self.user_id, log.medication_id)
 
         try:
             self.session.add(
@@ -62,10 +68,9 @@ class IntakeLogRepository(IntakeLogRepositoryProtocol):
         """Overwrite the stored intake log with the new state."""
 
         IntakeLogValidator.validate(log)
+        require_owned_medication(self.session, self.user_id, log.medication_id)
 
-        row = self.session.get(IntakeLogRow, log.id)
-        if row is None:
-            raise NotFoundError(f"Intake log with id {log.id} not found.")
+        row = self._get_row(log.id)
 
         row.medication_id = log.medication_id
         row.scheduled_time = log.scheduled_time
@@ -78,30 +83,45 @@ class IntakeLogRepository(IntakeLogRepositoryProtocol):
     def delete(self, log_id: str) -> None:
         """Delete the Intake log by the given ID."""
 
-        self.session.execute(delete(IntakeLogRow).where(IntakeLogRow.id == log_id))
+        self.session.execute(
+            delete(IntakeLogRow).where(
+                IntakeLogRow.id == log_id,
+                IntakeLogRow.medication_id.in_(owned_medication_ids(self.user_id)),
+            )
+        )
         self.session.commit()
 
     def get_by_id(self, log_id: str) -> IntakeLog:
         """Look up a single Intake log by its unique ID."""
 
-        row = self.session.get(IntakeLogRow, log_id)
-        if row is None:
-            raise NotFoundError(f"Intake log with id {log_id} not found.")
-        return self._to_model(row)
+        return self._to_model(self._get_row(log_id))
 
     def get_all(self) -> list[IntakeLog]:
         """Return every Intake log stored in the repository."""
 
-        rows = self.session.scalars(select(IntakeLogRow).order_by(IntakeLogRow.taken_time)).all()
+        rows = self.session.scalars(self._owned().order_by(IntakeLogRow.taken_time)).all()
         return [self._to_model(r) for r in rows]
 
     def get_by_medication(self, medication_id: str) -> list[IntakeLog]:
         """Fetch every Intake log recorded for the given medication."""
 
         rows = self.session.scalars(
-            select(IntakeLogRow).where(IntakeLogRow.medication_id == medication_id)
+            self._owned().where(IntakeLogRow.medication_id == medication_id)
         ).all()
         return [self._to_model(r) for r in rows]
+
+    def _owned(self):
+        """Base query: only logs of the current user's medications."""
+
+        return select(IntakeLogRow).where(
+            IntakeLogRow.medication_id.in_(owned_medication_ids(self.user_id))
+        )
+
+    def _get_row(self, log_id: str) -> IntakeLogRow:
+        row = self.session.scalars(self._owned().where(IntakeLogRow.id == log_id)).first()
+        if row is None:
+            raise NotFoundError(f"Intake log with id {log_id} not found.")
+        return row
 
     @staticmethod
     def _to_model(row: IntakeLogRow) -> IntakeLog:
