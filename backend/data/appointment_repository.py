@@ -27,8 +27,9 @@ class AppointmentRepositoryProtocol(Protocol):
 class AppointmentRepository(AppointmentRepositoryProtocol):
     """PostgreSQL-backed repository for Appointment objects."""
 
-    def __init__(self, session: Session):
+    def __init__(self, session: Session, user_id: str):
         self.session = session
+        self.user_id = user_id
 
     def add(self, appointment: Appointment) -> Appointment:
         """Insert the given Appointment and return it with its ID."""
@@ -39,6 +40,7 @@ class AppointmentRepository(AppointmentRepositoryProtocol):
         self.session.add(
             AppointmentRow(
                 id=appointment.id,
+                user_id=self.user_id,
                 title=appointment.title,
                 date=appointment.date,
                 time=appointment.time,
@@ -53,20 +55,22 @@ class AppointmentRepository(AppointmentRepositoryProtocol):
         """Return every Appointment ordered by date and time."""
 
         rows = self.session.scalars(
-            select(AppointmentRow).order_by(AppointmentRow.date, AppointmentRow.time)
+            select(AppointmentRow)
+            .where(AppointmentRow.user_id == self.user_id)
+            .order_by(AppointmentRow.date, AppointmentRow.time)
         ).all()
         return [self._to_model(row) for row in rows]
 
     def get_by_id(self, appointment_id: str) -> Appointment | None:
         """Look up a single Appointment by its ID. Returns None if not found."""
 
-        row = self.session.get(AppointmentRow, appointment_id)
+        row = self._get_row(appointment_id)
         return self._to_model(row) if row else None
 
     def update(self, appointment: Appointment) -> Appointment:
         """Overwrite the stored Appointment with the new state."""
 
-        row = self.session.get(AppointmentRow, appointment.id)
+        row = self._get_row(appointment.id)
         if row is None:
             raise NotFoundError(f"Appointment with id {appointment.id} not found")
 
@@ -81,8 +85,19 @@ class AppointmentRepository(AppointmentRepositoryProtocol):
     def delete(self, appointment_id: str) -> None:
         """Delete the Appointment by the given ID."""
 
-        self.session.execute(delete(AppointmentRow).where(AppointmentRow.id == appointment_id))
+        self.session.execute(
+            delete(AppointmentRow).where(
+                AppointmentRow.id == appointment_id, AppointmentRow.user_id == self.user_id
+            )
+        )
         self.session.commit()
+
+    def _get_row(self, appointment_id: str) -> AppointmentRow | None:
+        return self.session.scalars(
+            select(AppointmentRow).where(
+                AppointmentRow.id == appointment_id, AppointmentRow.user_id == self.user_id
+            )
+        ).first()
 
     @staticmethod
     def _to_model(row: AppointmentRow) -> Appointment:

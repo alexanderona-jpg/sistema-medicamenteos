@@ -21,5 +21,11 @@ class Settings(BaseSettings):
     # Orígenes permitidos para CORS (el frontend web de Flet, por ejemplo).
     cors_origins: list[str] = ["*"]
 
+    # Clave que firma los tokens. Esta es solo para desarrollo: la real va en .env.
+    secret_key: str = "clave-de-desarrollo-cambiar-en-el-archivo-env"
+    token_minutes: int = 720  # lo que dura una sesión
+    max_failed_attempts: int = 5  # fallos antes de bloquear la cuenta
+    lock_minutes: int = 15
+
 
 settings = Settings()
