@@ -47,6 +47,7 @@ class SecurityQuestionOut(BaseModel):
 class UserOut(OutModel):
     id: str
     username: str
+    role: str
 
 
 # --- Horarios (schedules) ---
