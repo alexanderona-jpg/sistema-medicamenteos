@@ -50,7 +50,7 @@ class AppointmentRepository(AppointmentRepositoryProtocol):
             )
         )
         if free_appointments_count >= self.FREE_APPOINTMENT_LIMIT:
-            raise FreeAppointmentLimitError("Has alcanzado el límite de citas gratuitas. Por favor, actualiza tu plan para agregar más citas.")
+            raise FreeAppointmentLimitError("Has alcanzado el límite de citas gratuitas. comunicate a pitch@health-tracker.com para actualiza tu plan o elimina una cita existente.")
 
         self.session.add(
             AppointmentRow(

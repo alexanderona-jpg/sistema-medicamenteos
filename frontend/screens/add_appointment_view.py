@@ -15,9 +15,12 @@ def add_appointment_view(page: Any) -> ft.View:
     form = AppointmentForm()
 
     def save_appointment(e):
-        page.appointment_repo.add(form.fill(Appointment()))
-        page.show_appointments()
-        ui.notify(page, "Cita guardada")
+        try:
+            page.appointment_repo.add(form.fill(Appointment()))
+            page.show_appointments()
+            ui.notify(page, "Cita guardada")
+        except Exception as e:
+            ui.notify(page, f"{e}", 'danger');
 
     return app_view(
         page,
