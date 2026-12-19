@@ -95,6 +95,10 @@ async def username_taken_handler(_: Request, exc: UsernameTakenError):
         content={"detail": "Ese nombre de usuario ya está en uso."},
     )
 
+@app.get("/")
+def root():
+    return {"status": "ok", "message": "Health Tracker API is running"}
+
 
 @app.get("/health", tags=["Sistema"])
 def health():
