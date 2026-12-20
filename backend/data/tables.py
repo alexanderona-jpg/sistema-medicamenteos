@@ -9,6 +9,7 @@ from datetime import date, datetime, time
 from sqlalchemy import (
     ARRAY,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     Float,
@@ -30,6 +31,7 @@ class UserRow(Base):
     """Cuenta de acceso. La contraseña y la respuesta se guardan con hash."""
 
     __tablename__ = "users"
+    __table_args__ = ( CheckConstraint("role In ('user', 'pro')", name="check_role"), )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     username: Mapped[str] = mapped_column(String(30), unique=True, index=True)
@@ -39,6 +41,12 @@ class UserRow(Base):
     failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    role: Mapped[str] = mapped_column(
+            String(20),
+            default="user",
+            nullable=False,
+            index=True
+        )
 
 
 class MedicationRow(Base):

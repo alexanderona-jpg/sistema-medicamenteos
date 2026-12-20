@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Protocol
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 # Import Data.
@@ -24,18 +24,33 @@ class AppointmentRepositoryProtocol(Protocol):
     def delete(self, appointment_id: str) -> None: ...
 
 
+class FreeAppointmentLimitError(Exception):
+    """Error raised when the free appointment limit is reached. 401"""
+
 class AppointmentRepository(AppointmentRepositoryProtocol):
     """PostgreSQL-backed repository for Appointment objects."""
 
-    def __init__(self, session: Session, user_id: str):
+    def __init__(self, session: Session, user_id: str, user_role: str):
         self.session = session
         self.user_id = user_id
+        self.user_role = user_role
+
+    FREE_APPOINTMENT_LIMIT = 3
 
     def add(self, appointment: Appointment) -> Appointment:
         """Insert the given Appointment and return it with its ID."""
 
         if not appointment.id:
             appointment.id = str(uuid.uuid4())
+    
+        # Check if the user has reached the free appointment limit
+        free_appointments_count = self.session.scalar(
+            select(func.count(AppointmentRow.id)).where(
+                AppointmentRow.user_id == self.user_id
+            )
+        )
+        if self.user_role != "pro" and free_appointments_count >= self.FREE_APPOINTMENT_LIMIT:
+            raise FreeAppointmentLimitError("Has alcanzado el límite de citas gratuitas. comunicate a pitch@health-tracker.com para actualiza tu plan o elimina una cita existente.")
 
         self.session.add(
             AppointmentRow(
