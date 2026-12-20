@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Protocol
 
-from sqlalchemy import delete, select, func
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 # Import Data.
@@ -49,7 +49,7 @@ class AppointmentRepository(AppointmentRepositoryProtocol):
                 AppointmentRow.user_id == self.user_id
             )
         )
-        if free_appointments_count >= self.FREE_APPOINTMENT_LIMIT:
+        if self.user_role != "pro" and free_appointments_count >= self.FREE_APPOINTMENT_LIMIT:
             raise FreeAppointmentLimitError("Has alcanzado el límite de citas gratuitas. comunicate a pitch@health-tracker.com para actualiza tu plan o elimina una cita existente.")
 
         self.session.add(
