@@ -50,5 +50,5 @@ def reset_password(body: ResetPasswordIn, service: AuthServiceDep):
 
 
 @router.get("/me", response_model=UserOut)
-def me(user_id: CurrentUserDep, session: SessionDep):
-    return UserRepository(session).get_by_id(user_id)
+def me(user: CurrentUserDep, session: SessionDep):
+    return UserRepository(session).get_by_id(user.id)

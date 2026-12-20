@@ -22,12 +22,9 @@ class Settings(BaseSettings):
 
     # Clave que firma los tokens. Esta es solo para desarrollo: la real va en .env.
     # secret_key: str = "clave-de-desarrollo-cambiar-en-el-archivo-env"
-    secret_key: str
-    token_minutes: int   # lo que dura una sesión
-    max_failed_attempts: int   # fallos antes de bloquear la cuenta
-    lock_minutes: int
-
+    secret_key: str = "clave-de-desarrollo-cambiar-en-el-archivo-env"
+    token_minutes: int = 720  # lo que dura una sesión
+    max_failed_attempts: int = 5  # fallos antes de bloquear la cuenta
+    lock_minutes: int = 15
 
 settings = Settings()
-print(settings.database_url)
-print(settings.secret_key)

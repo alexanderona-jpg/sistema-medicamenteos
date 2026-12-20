@@ -54,7 +54,7 @@ CurrentUserDep = Annotated[str, Depends(get_current_user)]
 
 # Cada repo solo ve los datos del usuario de la sesión.
 def get_schedule_repo(session: SessionDep, user: CurrentUserDep) -> ScheduleRepository:
-    return ScheduleRepository(session, user)
+    return ScheduleRepository(session, user.id)
 
 
 def get_medication_repo(session: SessionDep, user: CurrentUserDep) -> MedicationRepository:
